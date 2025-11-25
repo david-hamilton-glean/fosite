@@ -423,9 +423,24 @@ func (f *Fosite) newAuthorizeRequest(ctx context.Context, r *http.Request, isPAR
 	//
 	// https://tools.ietf.org/html/rfc6819#section-4.4.1.8
 	// The "state" parameter should not	be guessable
-	if len(request.State) < f.GetMinParameterEntropy(ctx) {
-		// We're assuming that using less then, by default, 8 characters for the state can not be considered "unguessable"
-		return request, errorsx.WithStack(ErrInvalidState.WithHintf("Request parameter 'state' must be at least be %d characters long to ensure sufficient entropy.", f.GetMinParameterEntropy(ctx)))
+
+	// Check if PKCE with S256 is being used
+	codeChallenge := request.Form.Get("code_challenge")
+	codeChallengeMethod := request.Form.Get("code_challenge_method")
+	pkceS256Used := len(codeChallenge) > 0 && codeChallengeMethod == "S256"
+
+	// State can be omitted if PKCE S256 is used and config allows it
+	stateLen := len(request.State)
+	minEntropy := f.GetMinParameterEntropy(ctx)
+
+	if stateLen == 0 {
+		// State is empty - only allow if PKCE S256 is used and config permits
+		if !(pkceS256Used && f.Config.GetAllowStateOmissionWithPKCE(ctx)) {
+			return request, errorsx.WithStack(ErrInvalidState.WithHintf("Request parameter 'state' must be at least be %d characters long to ensure sufficient entropy.", minEntropy))
+		}
+	} else if stateLen < minEntropy {
+		// State is present but too short - always require minimum entropy
+		return request, errorsx.WithStack(ErrInvalidState.WithHintf("Request parameter 'state' must be at least be %d characters long to ensure sufficient entropy.", minEntropy))
 	}
 
 	return request, nil

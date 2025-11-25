@@ -136,6 +136,116 @@ func TestNewAuthorizeRequest(t *testing.T) {
 				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}}, nil)
 			},
 		},
+		/* PKCE S256 with config enabled allows empty state */
+		{
+			desc: "PKCE S256 with config enabled allows empty state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"response_type":         {"code"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}}, nil)
+			},
+			expect: &AuthorizeRequest{
+				RedirectURI:   redir,
+				ResponseTypes: []string{"code"},
+				State:         "",
+				Request: Request{
+					Client: &DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}},
+				},
+			},
+		},
+		/* PKCE S256 with config enabled still requires minimum entropy if state is provided */
+		{
+			desc: "PKCE S256 with config enabled still requires minimum entropy if state is provided",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"response_type":         {"code"},
+				"state":                 {"short"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}}, nil)
+			},
+		},
+		/* PKCE S256 with config enabled passes with valid state */
+		{
+			desc: "PKCE S256 with config enabled passes with valid state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"response_type":         {"code"},
+				"state":                 {"strong-state"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}}, nil)
+			},
+			expect: &AuthorizeRequest{
+				RedirectURI:   redir,
+				ResponseTypes: []string{"code"},
+				State:         "strong-state",
+				Request: Request{
+					Client: &DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}},
+				},
+			},
+		},
+		/* PKCE S256 with config disabled still requires state */
+		{
+			desc: "PKCE S256 with config disabled still requires state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, AllowStateOmissionWithPKCE: false}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"response_type":         {"code"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}}, nil)
+			},
+		},
+		/* PKCE plain with config enabled still requires state */
+		{
+			desc: "PKCE plain with config enabled still requires state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"response_type":         {"code"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"plain"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}}, nil)
+			},
+		},
+		/* No PKCE with config enabled still requires state */
+		{
+			desc: "No PKCE with config enabled still requires state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":  {"https://foo.bar/cb"},
+				"client_id":     {"1234"},
+				"response_type": {"code"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, ResponseTypes: []string{"code"}}, nil)
+			},
+		},
 		/* fails because scope not given */
 		{
 			desc: "should fail because client does not have scope baz",

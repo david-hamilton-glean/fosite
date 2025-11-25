@@ -155,6 +155,102 @@ func TestNewPushedAuthorizeRequest(t *testing.T) {
 				hasher.EXPECT().Compare(gomock.Any(), gomock.Eq([]byte("1234")), gomock.Eq([]byte("1234"))).Return(nil)
 			},
 		},
+		/* PKCE S256 with config enabled allows empty state */
+		{
+			desc: "PKCE S256 with config enabled allows empty state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, ClientSecretsHasher: hasher, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"client_secret":         {"1234"},
+				"response_type":         {"code"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, Secret: []byte("1234"), ResponseTypes: []string{"code"}}, nil).MaxTimes(2)
+				hasher.EXPECT().Compare(gomock.Any(), gomock.Eq([]byte("1234")), gomock.Eq([]byte("1234"))).Return(nil)
+			},
+			expect: &AuthorizeRequest{
+				RedirectURI:   redir,
+				ResponseTypes: []string{"code"},
+				State:         "",
+				Request: Request{
+					Client: &DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, Secret: []byte("1234"), ResponseTypes: []string{"code"}},
+				},
+			},
+		},
+		/* PKCE S256 with config enabled still requires minimum entropy if state is provided */
+		{
+			desc: "PKCE S256 with config enabled still requires minimum entropy if state is provided",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, ClientSecretsHasher: hasher, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"client_secret":         {"1234"},
+				"response_type":         {"code"},
+				"state":                 {"short"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, Secret: []byte("1234"), ResponseTypes: []string{"code"}}, nil).MaxTimes(2)
+				hasher.EXPECT().Compare(gomock.Any(), gomock.Eq([]byte("1234")), gomock.Eq([]byte("1234"))).Return(nil)
+			},
+		},
+		/* PKCE S256 with config disabled still requires state */
+		{
+			desc: "PKCE S256 with config disabled still requires state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, ClientSecretsHasher: hasher, AllowStateOmissionWithPKCE: false}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"client_secret":         {"1234"},
+				"response_type":         {"code"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"S256"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, Secret: []byte("1234"), ResponseTypes: []string{"code"}}, nil).MaxTimes(2)
+				hasher.EXPECT().Compare(gomock.Any(), gomock.Eq([]byte("1234")), gomock.Eq([]byte("1234"))).Return(nil)
+			},
+		},
+		/* PKCE plain with config enabled still requires state */
+		{
+			desc: "PKCE plain with config enabled still requires state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, ClientSecretsHasher: hasher, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":          {"https://foo.bar/cb"},
+				"client_id":             {"1234"},
+				"client_secret":         {"1234"},
+				"response_type":         {"code"},
+				"code_challenge":        {"some-challenge-at-least-43-chars-long-for-test"},
+				"code_challenge_method": {"plain"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, Secret: []byte("1234"), ResponseTypes: []string{"code"}}, nil).MaxTimes(2)
+				hasher.EXPECT().Compare(gomock.Any(), gomock.Eq([]byte("1234")), gomock.Eq([]byte("1234"))).Return(nil)
+			},
+		},
+		/* No PKCE with config enabled still requires state */
+		{
+			desc: "No PKCE with config enabled still requires state",
+			conf: &Fosite{Store: store, Config: &Config{ScopeStrategy: ExactScopeStrategy, AudienceMatchingStrategy: DefaultAudienceMatchingStrategy, ClientSecretsHasher: hasher, AllowStateOmissionWithPKCE: true}},
+			query: url.Values{
+				"redirect_uri":  {"https://foo.bar/cb"},
+				"client_id":     {"1234"},
+				"client_secret": {"1234"},
+				"response_type": {"code"},
+			},
+			expectedError: ErrInvalidState,
+			mock: func() {
+				store.EXPECT().GetClient(gomock.Any(), "1234").Return(&DefaultClient{RedirectURIs: []string{"https://foo.bar/cb"}, Scopes: []string{}, Secret: []byte("1234"), ResponseTypes: []string{"code"}}, nil).MaxTimes(2)
+				hasher.EXPECT().Compare(gomock.Any(), gomock.Eq([]byte("1234")), gomock.Eq([]byte("1234"))).Return(nil)
+			},
+		},
 		/* fails because scope not given */
 		{
 			desc: "should fail because client does not have scope baz",

@@ -105,6 +105,7 @@ type Configurator interface {
 	EnforcePKCEProvider
 	EnforcePKCEForPublicClientsProvider
 	EnablePKCEPlainChallengeMethodProvider
+	AllowStateOmissionWithPKCEProvider
 	GrantTypeJWTBearerCanSkipClientAuthProvider
 	GrantTypeJWTBearerIDOptionalProvider
 	GrantTypeJWTBearerIssuedDateOptionalProvider

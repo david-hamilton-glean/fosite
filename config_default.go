@@ -42,6 +42,7 @@ var (
 	_ SanitationAllowedProvider                    = (*Config)(nil)
 	_ EnforcePKCEForPublicClientsProvider          = (*Config)(nil)
 	_ EnablePKCEPlainChallengeMethodProvider       = (*Config)(nil)
+	_ AllowStateOmissionWithPKCEProvider           = (*Config)(nil)
 	_ EnforcePKCEProvider                          = (*Config)(nil)
 	_ GrantTypeJWTBearerCanSkipClientAuthProvider  = (*Config)(nil)
 	_ GrantTypeJWTBearerIDOptionalProvider         = (*Config)(nil)
@@ -121,6 +122,10 @@ type Config struct {
 
 	// EnablePKCEPlainChallengeMethod sets whether or not to allow the plain challenge method (S256 should be used whenever possible, plain is really discouraged). Defaults to false.
 	EnablePKCEPlainChallengeMethod bool
+
+	// AllowStateOmissionWithPKCE, if set to true, allows the state parameter to be omitted when PKCE with S256 is used.
+	// If state is provided, it must still meet minimum entropy requirements. Defaults to false.
+	AllowStateOmissionWithPKCE bool
 
 	// AllowedPromptValues sets which OpenID Connect prompt values the server supports. Defaults to []string{"login", "none", "consent", "select_account"}.
 	AllowedPromptValues []string
@@ -336,6 +341,11 @@ func (c *Config) GetEnforcePKCE(ctx context.Context) bool {
 // GetEnablePKCEPlainChallengeMethod returns whether or not to allow the plain challenge method (S256 should be used whenever possible, plain is really discouraged).
 func (c *Config) GetEnablePKCEPlainChallengeMethod(ctx context.Context) bool {
 	return c.EnablePKCEPlainChallengeMethod
+}
+
+// GetAllowStateOmissionWithPKCE returns whether the state parameter can be omitted when PKCE with S256 is used.
+func (c *Config) GetAllowStateOmissionWithPKCE(ctx context.Context) bool {
+	return c.AllowStateOmissionWithPKCE
 }
 
 // GetEnforcePKCEForPublicClients returns the value of EnforcePKCEForPublicClients.

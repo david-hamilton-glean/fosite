@@ -167,6 +167,12 @@ type EnablePKCEPlainChallengeMethodProvider interface {
 	GetEnablePKCEPlainChallengeMethod(ctx context.Context) bool
 }
 
+// AllowStateOmissionWithPKCEProvider returns the provider for configuring whether the state parameter can be omitted when PKCE is used.
+type AllowStateOmissionWithPKCEProvider interface {
+	// GetAllowStateOmissionWithPKCE returns whether the state parameter can be omitted when PKCE with S256 is used.
+	GetAllowStateOmissionWithPKCE(ctx context.Context) bool
+}
+
 // GrantTypeJWTBearerCanSkipClientAuthProvider returns the provider for configuring the grant type JWT bearer can skip client auth.
 type GrantTypeJWTBearerCanSkipClientAuthProvider interface {
 	// GetGrantTypeJWTBearerCanSkipClientAuth returns the grant type JWT bearer can skip client auth.
