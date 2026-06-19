@@ -1,0 +1,30 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "hmac",
+    srcs = [
+        "bytes.go",
+        "hmacsha.go",
+    ],
+    importpath = "github.com/ory/fosite/token/hmac",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//:fosite",
+        "@com_github_ory_x//errorsx",
+        "@com_github_pkg_errors//:errors",
+    ],
+)
+
+go_test(
+    name = "hmac_test",
+    srcs = [
+        "bytes_test.go",
+        "hmacsha_test.go",
+    ],
+    embed = [":hmac"],
+    deps = [
+        "//:fosite",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

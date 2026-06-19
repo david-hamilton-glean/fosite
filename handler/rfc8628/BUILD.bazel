@@ -1,0 +1,44 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "rfc8628",
+    srcs = [
+        "auth_handler.go",
+        "storage.go",
+        "strategy.go",
+        "strategy_hmacsha.go",
+        "token_handler.go",
+    ],
+    importpath = "github.com/ory/fosite/handler/rfc8628",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//:fosite",
+        "//handler/oauth2",
+        "//storage",
+        "//token/hmac",
+        "@com_github_ory_x//errorsx",
+        "@com_github_ory_x//randx",
+        "@com_github_pkg_errors//:errors",
+    ],
+)
+
+go_test(
+    name = "rfc8628_test",
+    srcs = [
+        "auth_handler_test.go",
+        "strategy_hmacsha_test.go",
+        "token_handler_test.go",
+    ],
+    embed = [":rfc8628"],
+    deps = [
+        "//:fosite",
+        "//handler/oauth2",
+        "//internal",
+        "//storage",
+        "//token/hmac",
+        "@com_github_pkg_errors//:errors",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_uber_go_mock//gomock",
+    ],
+)

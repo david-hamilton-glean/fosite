@@ -1,0 +1,24 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "storage",
+    srcs = [
+        "memory.go",
+        "transactional.go",
+    ],
+    importpath = "github.com/ory/fosite/storage",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//:fosite",
+        "//internal",
+        "@com_github_go_jose_go_jose_v3//:go-jose",
+        "@com_github_google_uuid//:uuid",
+    ],
+)
+
+go_test(
+    name = "storage_test",
+    srcs = ["memory_test.go"],
+    embed = [":storage"],
+    deps = ["//:fosite"],
+)

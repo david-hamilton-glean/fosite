@@ -1,0 +1,30 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "compose",
+    srcs = [
+        "compose.go",
+        "compose_oauth2.go",
+        "compose_openid.go",
+        "compose_par.go",
+        "compose_pkce.go",
+        "compose_rfc7523.go",
+        "compose_rfc8628.go",
+        "compose_strategy.go",
+        "compose_userinfo_vc.go",
+    ],
+    importpath = "github.com/ory/fosite/compose",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//:fosite",
+        "//handler/oauth2",
+        "//handler/openid",
+        "//handler/par",
+        "//handler/pkce",
+        "//handler/rfc7523",
+        "//handler/rfc8628",
+        "//handler/verifiable",
+        "//token/hmac",
+        "//token/jwt",
+    ],
+)

@@ -1,0 +1,27 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "verifiable",
+    srcs = [
+        "handler.go",
+        "nonce.go",
+    ],
+    importpath = "github.com/ory/fosite/handler/verifiable",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//:fosite",
+        "@com_github_ory_x//errorsx",
+    ],
+)
+
+go_test(
+    name = "verifiable_test",
+    srcs = ["handler_test.go"],
+    embed = [":verifiable"],
+    deps = [
+        "//:fosite",
+        "//internal",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)
